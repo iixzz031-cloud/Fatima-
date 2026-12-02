@@ -1,0 +1,1666 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title> الجبر والمصفوفات التفاعلي</title>
+    
+    <!-- استدعاء خطوط Google العربية الأنيقة -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+    
+    <!-- استدعاء مكتبة Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- استدعاء أيقونات Phosphor Icons -->
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+
+    <!-- إعدادات Tailwind المخصصة ودعم الوضع الليلي والنهاري -->
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Cairo', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        darkBg: '#090d16',
+                        neonCyan: '#06b6d4',
+                        neonPurple: '#8b5cf6',
+                        neonEmerald: '#10b981',
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* تنسيقات الخلفية والزجاج للوضع الليلي والنهاري */
+        body {
+            transition: background-color 0.3s ease, color 0.3s ease;
+            overflow-x: hidden;
+        }
+
+        html.dark body {
+            background-color: #090d16;
+            background-image: 
+                radial-gradient(at 0% 0%, rgba(139, 92, 246, 0.16) 0px, transparent 50%),
+                radial-gradient(at 100% 0%, rgba(6, 182, 212, 0.16) 0px, transparent 50%),
+                radial-gradient(at 50% 100%, rgba(16, 185, 129, 0.1) 0px, transparent 50%);
+            background-attachment: fixed;
+            color: #f8fafc;
+        }
+
+        html:not(.dark) body {
+            background-color: #f1f5f9;
+            background-image: 
+                radial-gradient(at 0% 0%, rgba(139, 92, 246, 0.08) 0px, transparent 50%),
+                radial-gradient(at 100% 0%, rgba(6, 182, 212, 0.08) 0px, transparent 50%);
+            background-attachment: fixed;
+            color: #0f172a;
+        }
+
+        .glass-panel {
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            transition: all 0.3s ease;
+        }
+
+        html.dark .glass-panel {
+            background: rgba(17, 24, 39, 0.72);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+        }
+
+        html:not(.dark) .glass-panel {
+            background: rgba(255, 255, 255, 0.85);
+            border: 1px solid rgba(15, 23, 42, 0.08);
+            box-shadow: 0 8px 30px 0 rgba(15, 23, 42, 0.06);
+        }
+
+        .glass-card {
+            backdrop-filter: blur(10px);
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        html.dark .glass-card {
+            background: rgba(30, 41, 59, 0.55);
+            border: 1px solid rgba(255, 255, 255, 0.06);
+        }
+
+        html:not(.dark) .glass-card {
+            background: rgba(255, 255, 255, 0.9);
+            border: 1px solid rgba(15, 23, 42, 0.08);
+        }
+
+        .glass-card:hover {
+            transform: translateY(-4px);
+            border-color: rgba(6, 182, 212, 0.5);
+            box-shadow: 0 10px 25px -5px rgba(6, 182, 212, 0.15);
+        }
+
+        /* تنسيق الأرقام والمعادلات الإنجليزية لضمان عدم انعكاس الرموز في RTL */
+        .math-ltr {
+            direction: ltr;
+            display: inline-block;
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        /* أقواس المصفوفات والمحددات */
+        .matrix-bracket {
+            display: inline-flex;
+            align-items: center;
+            position: relative;
+            padding: 6px 12px;
+            direction: ltr;
+            font-family: 'JetBrains Mono', monospace;
+        }
+        .matrix-bracket::before,
+        .matrix-bracket::after {
+            content: "";
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            width: 8px;
+            border: 2px solid currentColor;
+        }
+        .matrix-bracket::before {
+            left: 0;
+            border-right: none;
+            border-radius: 4px 0 0 4px;
+        }
+        .matrix-bracket::after {
+            right: 0;
+            border-left: none;
+            border-radius: 0 4px 4px 0;
+        }
+
+        .det-bracket {
+            display: inline-flex;
+            align-items: center;
+            position: relative;
+            padding: 6px 12px;
+            direction: ltr;
+            font-family: 'JetBrains Mono', monospace;
+            border-left: 2px solid currentColor;
+            border-right: 2px solid currentColor;
+        }
+
+        /* تنسيق شرائح التمرير (Sliders) */
+        input[type=range] {
+            -webkit-appearance: none;
+            background: transparent;
+        }
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            height: 18px;
+            width: 18px;
+            border-radius: 50%;
+            background: #06b6d4;
+            cursor: pointer;
+            margin-top: -6px;
+            box-shadow: 0 0 10px rgba(6, 182, 212, 0.8);
+        }
+        input[type=range]::-webkit-slider-runnable-track {
+            width: 100%;
+            height: 6px;
+            cursor: pointer;
+            background: rgba(148, 163, 184, 0.3);
+            border-radius: 999px;
+        }
+
+        @keyframes fadeInSlide {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-step {
+            animation: fadeInSlide 0.3s ease forwards;
+        }
+
+        #toast {
+            transition: opacity 0.3s ease, transform 0.3s ease;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between antialiased selection:bg-cyan-500 selection:text-white">
+
+    <!-- إشعار منبثق (Toast) -->
+    <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 translate-y-4">
+        <div class="glass-panel border-emerald-500/40 px-5 py-3 rounded-2xl flex items-center gap-3 shadow-2xl">
+            <i class="ph-fill ph-check-circle text-emerald-400 text-xl"></i>
+            <span id="toast-msg" class="text-sm font-semibold">تم تنفيذ العملية بنجاح!</span>
+        </div>
+    </div>
+
+    <!-- الشريط العلوي (Header) -->
+    <header class="w-full border-b border-slate-200/80 dark:border-white/10 bg-white/80 dark:bg-slate-950/70 backdrop-blur-md sticky top-0 z-40">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-4">
+            <!-- الشعار والعنوان -->
+            <div class="flex items-center gap-3">
+                <div class="w-11 h-11 rounded-2xl bg-gradient-to-tr from-cyan-500 via-blue-600 to-purple-600 flex items-center justify-center shadow-lg shadow-cyan-500/25 shrink-0">
+                    <i class="ph-bold ph-graduation-cap text-2xl text-white"></i>
+                </div>
+                <div>
+                    <h1 class="text-lg sm:text-xl font-extrabold bg-gradient-to-l from-cyan-500 via-blue-500 to-purple-500 bg-clip-text text-transparent">
+                     بوابة الجبر والمصفوفات  
+                    </h1>
+                    <p class="text-xs text-slate-500 dark:text-slate-400">منصة تفاعلية لحل وشرح مقررات الجبر الخطي والرياضيات الجامعية</p>
+                </div>
+            </div>
+
+            <!-- شريط التنقل بين وحدات المقرر الأربعة + زر تبديل الثيم -->
+            <div class="flex items-center gap-2 flex-wrap">
+                <nav class="flex items-center gap-1.5 bg-slate-100 dark:bg-slate-900/90 p-1.5 rounded-2xl border border-slate-200 dark:border-white/5 overflow-x-auto max-w-full">
+                    <button onclick="switchModule('linear')" id="tab-linear" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all bg-gradient-to-r from-cyan-500 to-blue-600 text-white shadow-md whitespace-nowrap">
+                        1. المعادلات الخطية
+                    </button>
+                    <button onclick="switchModule('quadratic')" id="tab-quadratic" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white whitespace-nowrap">
+                        2. الدرجة الثانية
+                    </button>
+                    <button onclick="switchModule('matrix')" id="tab-matrix" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white whitespace-nowrap">
+                        3. المعادلات المصفوفية
+                    </button>
+                    <button onclick="switchModule('cramer')" id="tab-cramer" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white whitespace-nowrap">
+                        4. طريقة كرامر
+                    </button>
+                </nav>
+
+                <!-- زر الوضع الليلي / النهاري -->
+                <button onclick="toggleTheme()" title="تبديل المظهر (ليلي / نهاري)" class="p-2.5 rounded-2xl bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-white/10 text-slate-700 dark:text-amber-300 hover:scale-105 transition-all">
+                    <i id="theme-icon" class="ph-bold ph-sun text-lg"></i>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- المحتوى الرئيسي -->
+    <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 py-8 flex-grow">
+
+        <!-- ========================================================================= -->
+        <!-- الوحدة الأولى (1): المعادلات الخطية (Linear Equations)                     -->
+        <!-- ========================================================================= -->
+        <div id="module-linear" class="space-y-8">
+            <!-- بطاقات المفاهيم النظرية -->
+            <section>
+                <div class="flex items-center justify-between mb-4">
+                    <h2 class="text-lg font-bold flex items-center gap-2">
+                        <i class="ph-duotone ph-book-open-text text-cyan-500 text-2xl"></i>
+                        المفاهيم النظرية: المعادلات الخطية والتمثيل الديكارتي
+                    </h2>
+                    <span class="text-xs font-semibold text-cyan-600 dark:text-cyan-400 bg-cyan-500/10 border border-cyan-500/20 px-3 py-1 rounded-full">
+                        الوحدة الأولى من المقرر
+                    </span>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div class="glass-card rounded-3xl p-5 flex flex-col justify-between">
+                        <div>
+                            <div class="flex items-center justify-between mb-2">
+                                <span class="w-9 h-9 rounded-xl bg-cyan-500/15 text-cyan-500 flex items-center justify-center"><i class="ph-bold ph-equals text-lg"></i></span>
+                                <span class="math-ltr text-xs font-bold px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-cyan-600 dark:text-cyan-300">ax + b = c</span>
+                            </div>
+                            <h3 class="font-bold text-base mb-1">الصورة القياسية للمعادلة الخطية</h3>
+                            <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                                معادلة من الدرجة الأولى في متغير واحد <span class="math-ltr">x</span> حيث <span class="math-ltr">a, b, c ∈ ℝ</span> ويشترط لوجود حل وحيد أن يكون المعامل <span class="math-ltr text-cyan-500 font-bold">a ≠ 0</span>.
+                            </p>
+                        </div>
+                        <button onclick="loadLinearExample(4, -8, 12)" class="mt-4 w-full py-2 px-3 rounded-xl bg-slate-100 dark:bg-slate-800/90 hover:bg-cyan-500/20 text-xs font-bold text-cyan-600 dark:text-cyan-300 flex items-center justify-between transition-all">
+                            <span>مثال: <span class="math-ltr">4x - 8 = 12</span></span>
+                            <i class="ph-bold ph-arrow-left"></i>
+                        </button>
+                    </div>
+
+                    <div class="glass-card rounded-3xl p-5 flex flex-col justify-between">
+                        <div>
+                            <div class="flex items-center justify-between mb-2">
+                                <span class="w-9 h-9 rounded-xl bg-purple-500/15 text-purple-500 flex items-center justify-center"><i class="ph-bold ph-trend-up text-lg"></i></span>
+                                <span class="math-ltr text-xs font-bold px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-purple-600 dark:text-purple-300">m = Δy / Δx</span>
+                            </div>
+                            <h3 class="font-bold text-base mb-1">الميل (Slope)</h3>
+                            <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                                يمثل معدل التغير الثابت للدالة الخطية <span class="math-ltr">y = mx + b</span>. الميل الموجب يعني دالة متزايدة، والسالب دالة متناقصة، والصفر خط أفقي.
+                            </p>
+                        </div>
+                        <button onclick="loadLinearExample(-2, 6, 0)" class="mt-4 w-full py-2 px-3 rounded-xl bg-slate-100 dark:bg-slate-800/90 hover:bg-purple-500/20 text-xs font-bold text-purple-600 dark:text-purple-300 flex items-center justify-between transition-all">
+                            <span>مثال ميل سالب: <span class="math-ltr">-2x + 6 = 0</span></span>
+                            <i class="ph-bold ph-arrow-left"></i>
+                        </button>
+                    </div>
+
+                    <div class="glass-card rounded-3xl p-5 flex flex-col justify-between">
+                        <div>
+                            <div class="flex items-center justify-between mb-2">
+                                <span class="w-9 h-9 rounded-xl bg-emerald-500/15 text-emerald-500 flex items-center justify-center"><i class="ph-bold ph-crosshair text-lg"></i></span>
+                                <span class="math-ltr text-xs font-bold px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-emerald-600 dark:text-emerald-300">x = -b/m</span>
+                            </div>
+                            <h3 class="font-bold text-base mb-1">الجذر والتقاطع الهندسي</h3>
+                            <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                                حل المعادلة جبرياً هو نفسه الإحداثي السيني لنقطة تقاطع المستقيم <span class="math-ltr">y = ax + (b - c)</span> مع محور السينات <span class="math-ltr">X-axis</span>.
+                            </p>
+                        </div>
+                        <button onclick="loadLinearExample(0.5, 1, 4)" class="mt-4 w-full py-2 px-3 rounded-xl bg-slate-100 dark:bg-slate-800/90 hover:bg-emerald-500/20 text-xs font-bold text-emerald-600 dark:text-emerald-300 flex items-center justify-between transition-all">
+                            <span>مثال كسري: <span class="math-ltr">0.5x + 1 = 4</span></span>
+                            <i class="ph-bold ph-arrow-left"></i>
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- مساحة العمل: حاسبة + رسم بياني مباشر -->
+            <section class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                <!-- الإدخال والخطوات (6 أعمدة) -->
+                <div class="lg:col-span-6 glass-panel rounded-3xl p-6 space-y-5">
+                    <div class="flex items-center justify-between border-b border-slate-200 dark:border-white/10 pb-3">
+                        <div>
+                            <h3 class="text-base sm:text-lg font-bold">حاسبة المعادلة الخطية (<span class="math-ltr">ax + b = c</span>)</h3>
+                            <p class="text-xs text-slate-500 dark:text-slate-400">أدخل المعاملات للحصول على خطوات الحل والرسم البياني فوراً</p>
+                        </div>
+                        <button onclick="copyText('linear')" class="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-cyan-500/20 text-xs font-bold flex items-center gap-1.5 transition-all">
+                            <i class="ph-bold ph-copy text-cyan-500"></i> نسخ الحل
+                        </button>
+                    </div>
+
+                    <!-- حقول الإدخال -->
+                    <div class="grid grid-cols-3 gap-3">
+                        <div class="bg-slate-100 dark:bg-slate-900/80 p-3 rounded-2xl border border-slate-200 dark:border-white/5">
+                            <label class="block text-xs font-bold text-cyan-600 dark:text-cyan-400 text-center mb-1">المعامل (a)</label>
+                            <input type="number" id="lin-a" value="2" step="any" oninput="solveLinear()" class="math-ltr w-full bg-transparent text-center text-xl font-bold focus:outline-none">
+                        </div>
+                        <div class="bg-slate-100 dark:bg-slate-900/80 p-3 rounded-2xl border border-slate-200 dark:border-white/5">
+                            <label class="block text-xs font-bold text-purple-600 dark:text-purple-400 text-center mb-1">الثابت (b)</label>
+                            <input type="number" id="lin-b" value="-6" step="any" oninput="solveLinear()" class="math-ltr w-full bg-transparent text-center text-xl font-bold focus:outline-none">
+                        </div>
+                        <div class="bg-slate-100 dark:bg-slate-900/80 p-3 rounded-2xl border border-slate-200 dark:border-white/5">
+                            <label class="block text-xs font-bold text-emerald-600 dark:text-emerald-400 text-center mb-1">الطرف الأيمن (c)</label>
+                            <input type="number" id="lin-c" value="4" step="any" oninput="solveLinear()" class="math-ltr w-full bg-transparent text-center text-xl font-bold focus:outline-none">
+                        </div>
+                    </div>
+
+                    <!-- صندوق النتيجة -->
+                    <div id="lin-result-box" class="rounded-2xl p-4 bg-gradient-to-br from-emerald-500/15 via-cyan-500/10 to-transparent border border-emerald-500/30 flex items-center justify-between gap-4">
+                        <div>
+                            <span id="lin-status" class="text-xs font-bold text-emerald-600 dark:text-emerald-400 block">الحل الوحيد للمعادلة</span>
+                            <span id="lin-eq-display" class="math-ltr text-sm font-semibold text-slate-600 dark:text-slate-300">2x - 6 = 4</span>
+                        </div>
+                        <div id="lin-x-out" class="math-ltr text-2xl sm:text-3xl font-extrabold bg-white/80 dark:bg-slate-950/70 px-5 py-2.5 rounded-2xl border border-slate-200 dark:border-white/10">
+                            x = 5
+                        </div>
+                    </div>
+
+                    <!-- خطوات الحل -->
+                    <div id="lin-steps" class="space-y-2.5"></div>
+                </div>
+
+                <!-- التمثيل البياني المباشر (6 أعمدة) -->
+                <div class="lg:col-span-6 glass-panel rounded-3xl p-6 space-y-4">
+                    <div class="flex items-center justify-between border-b border-slate-200 dark:border-white/10 pb-3">
+                        <div>
+                            <h3 class="text-base sm:text-lg font-bold">التمثيل البياني للدالة المرتبطة</h3>
+                            <p id="lin-graph-eq" class="math-ltr text-xs text-purple-600 dark:text-purple-400 font-bold">y = 2x - 10</p>
+                        </div>
+                        <div class="flex items-center gap-3 text-xs">
+                            <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-cyan-400 inline-block"></span> الجذر (X)</span>
+                            <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-purple-400 inline-block"></span> المقطع (Y)</span>
+                        </div>
+                    </div>
+
+                    <div id="lin-canvas-box" class="relative w-full h-[340px] rounded-2xl overflow-hidden bg-slate-950 border border-slate-200 dark:border-white/10">
+                        <canvas id="linearCanvas" class="w-full h-full block"></canvas>
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <!-- ========================================================================= -->
+        <!-- الوحدة الثانية (2): معادلات من الدرجة الثانية (Quadratic Equations)         -->
+        <!-- ========================================================================= -->
+        <div id="module-quadratic" class="hidden space-y-8">
+            <!-- بطاقات المفاهيم النظرية -->
+            <section>
+                <div class="flex items-center justify-between mb-4">
+                    <h2 class="text-lg font-bold flex items-center gap-2">
+                        <i class="ph-duotone ph-function text-purple-500 text-2xl"></i>
+                        المفاهيم النظرية: القانون العام والمميز (Discriminant)
+                    </h2>
+                    <span class="text-xs font-semibold text-purple-600 dark:text-purple-400 bg-purple-500/10 border border-purple-500/20 px-3 py-1 rounded-full">
+                        الوحدة الثانية من المقرر
+                    </span>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div class="glass-card rounded-3xl p-5 flex flex-col justify-between">
+                        <div>
+                            <div class="flex items-center justify-between mb-2">
+                                <span class="w-9 h-9 rounded-xl bg-purple-500/15 text-purple-500 flex items-center justify-center"><i class="ph-bold ph-math-operations text-lg"></i></span>
+                                <span class="math-ltr text-xs font-bold px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-purple-600 dark:text-purple-300">Δ = b² - 4ac</span>
+                            </div>
+                            <h3 class="font-bold text-base mb-1">المميز وحالات الجذور</h3>
+                            <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                                • <span class="math-ltr text-emerald-500 font-bold">Δ > 0</span>: جذران حقيقيان مختلفان.<br>
+                                • <span class="math-ltr text-amber-500 font-bold">Δ = 0</span>: جذر حقيقي مكرر (مضاعف).<br>
+                                • <span class="math-ltr text-rose-500 font-bold">Δ < 0</span>: جذران مركبان مترافقان (<span class="math-ltr">i = √-1</span>).
+                            </p>
+                        </div>
+                        <button onclick="loadQuadExample(1, -5, 6)" class="mt-4 w-full py-2 px-3 rounded-xl bg-slate-100 dark:bg-slate-800/90 hover:bg-purple-500/20 text-xs font-bold text-purple-600 dark:text-purple-300 flex items-center justify-between transition-all">
+                            <span>مثال (Δ > 0): <span class="math-ltr">x² - 5x + 6 = 0</span></span>
+                            <i class="ph-bold ph-arrow-left"></i>
+                        </button>
+                    </div>
+
+                    <div class="glass-card rounded-3xl p-5 flex flex-col justify-between">
+                        <div>
+                            <div class="flex items-center justify-between mb-2">
+                                <span class="w-9 h-9 rounded-xl bg-cyan-500/15 text-cyan-500 flex items-center justify-center"><i class="ph-bold ph-radical text-lg"></i></span>
+                                <span class="math-ltr text-xs font-bold px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-cyan-600 dark:text-cyan-300">x = (-b ± √Δ)/2a</span>
+                            </div>
+                            <h3 class="font-bold text-base mb-1">القانون العام للجذور المركبة</h3>
+                            <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                                في الجبر الجامعي، عندما يكون <span class="math-ltr">Δ < 0</span>، لا نتوقف عند "لا يوجد حل في ℝ"، بل نوجد الجذور في مجموعة الأعداد المركبة <span class="math-ltr font-bold text-cyan-500">ℂ</span>.
+                            </p>
+                        </div>
+                        <button onclick="loadQuadExample(1, 2, 5)" class="mt-4 w-full py-2 px-3 rounded-xl bg-slate-100 dark:bg-slate-800/90 hover:bg-cyan-500/20 text-xs font-bold text-cyan-600 dark:text-cyan-300 flex items-center justify-between transition-all">
+                            <span>مثال مركب (Δ < 0): <span class="math-ltr">x² + 2x + 5 = 0</span></span>
+                            <i class="ph-bold ph-arrow-left"></i>
+                        </button>
+                    </div>
+
+                    <div class="glass-card rounded-3xl p-5 flex flex-col justify-between">
+                        <div>
+                            <div class="flex items-center justify-between mb-2">
+                                <span class="w-9 h-9 rounded-xl bg-emerald-500/15 text-emerald-500 flex items-center justify-center"><i class="ph-bold ph-wave-sine text-lg"></i></span>
+                                <span class="math-ltr text-xs font-bold px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-emerald-600 dark:text-emerald-300">V(-b/2a, f(h))</span>
+                            </div>
+                            <h3 class="font-bold text-base mb-1">رأس القطع المكافئ (Vertex)</h3>
+                            <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                                يمثل المنحنى قطعاً مكافئاً مفتوحاً للأعلى إذا كان <span class="math-ltr">a > 0</span> (قيمة صغرى) وللأسفل إذا كان <span class="math-ltr">a < 0</span> (قيمة عظمى) عند الرأس.
+                            </p>
+                        </div>
+                        <button onclick="loadQuadExample(1, -4, 4)" class="mt-4 w-full py-2 px-3 rounded-xl bg-slate-100 dark:bg-slate-800/90 hover:bg-emerald-500/20 text-xs font-bold text-emerald-600 dark:text-emerald-300 flex items-center justify-between transition-all">
+                            <span>مثال جذر مكرر (Δ = 0): <span class="math-ltr">x² - 4x + 4 = 0</span></span>
+                            <i class="ph-bold ph-arrow-left"></i>
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- مساحة العمل: حاسبة الدرجة الثانية + رسم القطع المكافئ -->
+            <section class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                <!-- الإدخال والحل التفصيلي (6 أعمدة) -->
+                <div class="lg:col-span-6 glass-panel rounded-3xl p-6 space-y-5">
+                    <div class="flex items-center justify-between border-b border-slate-200 dark:border-white/10 pb-3">
+                        <div>
+                            <h3 class="text-base sm:text-lg font-bold">حل المعادلة التربيعية (<span class="math-ltr">ax² + bx + c = 0</span>)</h3>
+                            <p class="text-xs text-slate-500 dark:text-slate-400">حساب المميز، الجذور الحقيقية أو المركبة، وإحداثيات الرأس</p>
+                        </div>
+                        <button onclick="copyText('quadratic')" class="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-purple-500/20 text-xs font-bold flex items-center gap-1.5 transition-all">
+                            <i class="ph-bold ph-copy text-purple-500"></i> نسخ الحل
+                        </button>
+                    </div>
+
+                    <!-- حقول الإدخال -->
+                    <div class="grid grid-cols-3 gap-3">
+                        <div class="bg-slate-100 dark:bg-slate-900/80 p-3 rounded-2xl border border-slate-200 dark:border-white/5">
+                            <label class="block text-xs font-bold text-purple-600 dark:text-purple-400 text-center mb-1">معامل x² (a)</label>
+                            <input type="number" id="quad-a" value="1" step="any" oninput="solveQuadratic()" class="math-ltr w-full bg-transparent text-center text-xl font-bold focus:outline-none">
+                        </div>
+                        <div class="bg-slate-100 dark:bg-slate-900/80 p-3 rounded-2xl border border-slate-200 dark:border-white/5">
+                            <label class="block text-xs font-bold text-cyan-600 dark:text-cyan-400 text-center mb-1">معامل x (b)</label>
+                            <input type="number" id="quad-b" value="-5" step="any" oninput="solveQuadratic()" class="math-ltr w-full bg-transparent text-center text-xl font-bold focus:outline-none">
+                        </div>
+                        <div class="bg-slate-100 dark:bg-slate-900/80 p-3 rounded-2xl border border-slate-200 dark:border-white/5">
+                            <label class="block text-xs font-bold text-emerald-600 dark:text-emerald-400 text-center mb-1">الحد المطلق (c)</label>
+                            <input type="number" id="quad-c" value="6" step="any" oninput="solveQuadratic()" class="math-ltr w-full bg-transparent text-center text-xl font-bold focus:outline-none">
+                        </div>
+                    </div>
+
+                    <!-- ملخص المميز والرأس -->
+                    <div class="grid grid-cols-2 gap-3">
+                        <div class="bg-slate-100 dark:bg-slate-900/70 p-3.5 rounded-2xl border border-slate-200 dark:border-white/5">
+                            <span class="text-xs text-slate-500 dark:text-slate-400 block">قيمة المميز (Δ)</span>
+                            <span id="quad-disc-val" class="math-ltr text-lg font-extrabold text-purple-600 dark:text-purple-400">Δ = 1</span>
+                        </div>
+                        <div class="bg-slate-100 dark:bg-slate-900/70 p-3.5 rounded-2xl border border-slate-200 dark:border-white/5">
+                            <span class="text-xs text-slate-500 dark:text-slate-400 block">رأس القطع المكافئ</span>
+                            <span id="quad-vertex-val" class="math-ltr text-lg font-extrabold text-cyan-600 dark:text-cyan-400">(2.5, -0.25)</span>
+                        </div>
+                    </div>
+
+                    <!-- صندوق الجذور النهائية -->
+                    <div id="quad-result-box" class="rounded-2xl p-4 bg-gradient-to-br from-purple-500/15 via-cyan-500/10 to-transparent border border-purple-500/30">
+                        <span id="quad-type-badge" class="text-xs font-bold text-emerald-600 dark:text-emerald-400 block mb-2">جذران حقيقيان مختلفان (Δ > 0)</span>
+                        <div id="quad-roots-out" class="math-ltr text-xl sm:text-2xl font-extrabold flex flex-wrap gap-4">
+                            <span>x₁ = 3</span>
+                            <span>x₂ = 2</span>
+                        </div>
+                    </div>
+
+                    <!-- خطوات الحل -->
+                    <div id="quad-steps" class="space-y-2.5"></div>
+                </div>
+
+                <!-- رسم القطع المكافئ (6 أعمدة) -->
+                <div class="lg:col-span-6 glass-panel rounded-3xl p-6 space-y-4">
+                    <div class="flex items-center justify-between border-b border-slate-200 dark:border-white/10 pb-3">
+                        <div>
+                            <h3 class="text-base sm:text-lg font-bold">رسم القطع المكافئ (Parabola)</h3>
+                            <p id="quad-graph-eq" class="math-ltr text-xs text-cyan-600 dark:text-cyan-400 font-bold">f(x) = x² - 5x + 6</p>
+                        </div>
+                        <div class="flex items-center gap-3 text-xs">
+                            <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-emerald-400 inline-block"></span> الجذور</span>
+                            <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-amber-400 inline-block"></span> الرأس</span>
+                        </div>
+                    </div>
+
+                    <div id="quad-canvas-box" class="relative w-full h-[380px] rounded-2xl overflow-hidden bg-slate-950 border border-slate-200 dark:border-white/10">
+                        <canvas id="quadraticCanvas" class="w-full h-full block"></canvas>
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <!-- ========================================================================= -->
+        <!-- الوحدة الثالثة (3): المعادلات المصفوفية (Matrix Equations)                 -->
+        <!-- ========================================================================= -->
+        <div id="module-matrix" class="hidden space-y-8">
+            <!-- بطاقات المفاهيم النظرية -->
+            <section>
+                <div class="flex items-center justify-between mb-4">
+                    <h2 class="text-lg font-bold flex items-center gap-2">
+                        <i class="ph-duotone ph-grid-four text-emerald-500 text-2xl"></i>
+                        المفاهيم النظرية: جبر المصفوفات وحل النظام <span class="math-ltr">AX = B</span>
+                    </h2>
+                    <span class="text-xs font-semibold text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-3 py-1 rounded-full">
+                        الوحدة الثالثة من المقرر
+                    </span>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div class="glass-card rounded-3xl p-5 flex flex-col justify-between">
+                        <div>
+                            <div class="flex items-center justify-between mb-2">
+                                <span class="w-9 h-9 rounded-xl bg-emerald-500/15 text-emerald-500 flex items-center justify-center"><i class="ph-bold ph-matrix-logo text-lg"></i></span>
+                                <span class="math-ltr text-xs font-bold px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-emerald-600 dark:text-emerald-300">X = A⁻¹B</span>
+                            </div>
+                            <h3 class="font-bold text-base mb-1">طريقة النظير الضربي للمصفوفة</h3>
+                            <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                                لكتابة نظام خطي على الصورة <span class="math-ltr">AX = B</span> وحله، نضرب الطرفين من اليسار في معكوس المصفوفة <span class="math-ltr">A⁻¹</span> بشرط أن تكون غير شاذة (<span class="math-ltr font-bold text-emerald-500">|A| ≠ 0</span>).
+                            </p>
+                        </div>
+                        <button onclick="loadMatrixExample(2, 'solve')" class="mt-4 w-full py-2 px-3 rounded-xl bg-slate-100 dark:bg-slate-800/90 hover:bg-emerald-500/20 text-xs font-bold text-emerald-600 dark:text-emerald-300 flex items-center justify-between transition-all">
+                            <span>مثال نظام مصفوفي <span class="math-ltr">2×2</span></span>
+                            <i class="ph-bold ph-arrow-left"></i>
+                        </button>
+                    </div>
+
+                    <div class="glass-card rounded-3xl p-5 flex flex-col justify-between">
+                        <div>
+                            <div class="flex items-center justify-between mb-2">
+                                <span class="w-9 h-9 rounded-xl bg-cyan-500/15 text-cyan-500 flex items-center justify-center"><i class="ph-bold ph-arrows-in-cardinal text-lg"></i></span>
+                                <span class="math-ltr text-xs font-bold px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-cyan-600 dark:text-cyan-300">A⁻¹ = (1/|A|)·adj(A)</span>
+                            </div>
+                            <h3 class="font-bold text-base mb-1">المصفوفة المرافقة والمعكوس</h3>
+                            <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                                يُحسب المعكوس بقسمة منقول مصفوفة العوامل المرافقة <span class="math-ltr">adj(A) = Cᵀ</span> على قيمة المحدد <span class="math-ltr">|A|</span>. إذا كان <span class="math-ltr">|A| = 0</span> تسمى المصفوفة منفردة (Singular).
+                            </p>
+                        </div>
+                        <button onclick="loadMatrixExample(3, 'solve')" class="mt-4 w-full py-2 px-3 rounded-xl bg-slate-100 dark:bg-slate-800/90 hover:bg-cyan-500/20 text-xs font-bold text-cyan-600 dark:text-cyan-300 flex items-center justify-between transition-all">
+                            <span>مثال نظام مصفوفي <span class="math-ltr">3×3</span></span>
+                            <i class="ph-bold ph-arrow-left"></i>
+                        </button>
+                    </div>
+
+                    <div class="glass-card rounded-3xl p-5 flex flex-col justify-between">
+                        <div>
+                            <div class="flex items-center justify-between mb-2">
+                                <span class="w-9 h-9 rounded-xl bg-purple-500/15 text-purple-500 flex items-center justify-center"><i class="ph-bold ph-x text-lg"></i></span>
+                                <span class="math-ltr text-xs font-bold px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-purple-600 dark:text-purple-300">Cᵢⱼ = ∑ aᵢₖbₖⱼ</span>
+                            </div>
+                            <h3 class="font-bold text-base mb-1">العمليات الجبرية على المصفوفات</h3>
+                            <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                                يُشترط للجمع <span class="math-ltr">A + B</span> تطابق الرتبة، وللضرب <span class="math-ltr">A × B</span> أن يساوي عدد أعمدة الأولى صفوف الثانية (الضرب المصفوفي غير إبدالي عموماً).
+                            </p>
+                        </div>
+                        <button onclick="loadMatrixExample(2, 'mul')" class="mt-4 w-full py-2 px-3 rounded-xl bg-slate-100 dark:bg-slate-800/90 hover:bg-purple-500/20 text-xs font-bold text-purple-600 dark:text-purple-300 flex items-center justify-between transition-all">
+                            <span>مثال ضرب مصفوفتين <span class="math-ltr">A × B</span></span>
+                            <i class="ph-bold ph-arrow-left"></i>
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- مساحة العمل: المصفوفات -->
+            <section class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                <!-- لوحة إدخال المصفوفات (6 أعمدة) -->
+                <div class="lg:col-span-6 glass-panel rounded-3xl p-6 space-y-5">
+                    <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 dark:border-white/10 pb-4">
+                        <!-- اختيار الرتبة -->
+                        <div class="flex items-center gap-2">
+                            <span class="text-xs font-bold text-slate-500 dark:text-slate-400">رتبة المصفوفة:</span>
+                            <div class="flex bg-slate-100 dark:bg-slate-900 p-1 rounded-xl border border-slate-200 dark:border-white/5">
+                                <button onclick="setMatrixSize(2)" id="mat-size-2" class="px-3 py-1 rounded-lg text-xs font-bold bg-emerald-500 text-white transition-all math-ltr">2 × 2</button>
+                                <button onclick="setMatrixSize(3)" id="mat-size-3" class="px-3 py-1 rounded-lg text-xs font-bold text-slate-500 transition-all math-ltr">3 × 3</button>
+                            </div>
+                        </div>
+
+                        <!-- اختيار العملية -->
+                        <select id="matrix-op" onchange="renderMatrixInputs(); calculateMatrix();" class="bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-white/10 rounded-xl px-3 py-1.5 text-xs font-bold focus:outline-none focus:border-emerald-500">
+                            <option value="solve">حل المعادلة المصفوفية AX = B</option>
+                            <option value="inv">إيجاد المعكوس A⁻¹ والمحدد |A|</option>
+                            <option value="mul">ضرب المصفوفات A × B</option>
+                            <option value="add">جمع المصفوفات A + B</option>
+                        </select>
+                    </div>
+
+                    <!-- حاوية شبكات الإدخال -->
+                    <div id="matrix-inputs-area" class="flex flex-wrap items-center justify-center gap-6 py-2">
+                        <!-- يتم توليد المصفوفات برمجياً هنا -->
+                    </div>
+
+                    <button onclick="calculateMatrix()" class="w-full py-3 rounded-2xl bg-gradient-to-r from-emerald-500 to-cyan-600 hover:from-emerald-400 hover:to-cyan-500 text-white font-bold text-sm shadow-lg shadow-emerald-500/20 flex items-center justify-center gap-2 transition-all">
+                        <i class="ph-bold ph-calculator text-lg"></i>
+                        <span>احسب النتيجة والخطوات الجامعية</span>
+                    </button>
+                </div>
+
+                <!-- لوحة خطوات الحل للمصفوفات (6 أعمدة) -->
+                <div class="lg:col-span-6 glass-panel rounded-3xl p-6 space-y-5">
+                    <div class="flex items-center justify-between border-b border-slate-200 dark:border-white/10 pb-3">
+                        <h3 class="text-base sm:text-lg font-bold flex items-center gap-2">
+                            <i class="ph-duotone ph-list-numbers text-emerald-500 text-xl"></i>
+                            خطوات الحل المصفوفي التفصيلية
+                        </h3>
+                        <button onclick="copyText('matrix')" class="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-emerald-500/20 text-xs font-bold flex items-center gap-1.5 transition-all">
+                            <i class="ph-bold ph-copy text-emerald-500"></i> نسخ الحل
+                        </button>
+                    </div>
+
+                    <div id="matrix-output-area" class="space-y-4">
+                        <!-- يتم عرض النتيجة وخطوات الحل هنا -->
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <!-- ========================================================================= -->
+        <!-- الوحدة الرابعة (4): طريقة كرامر (Cramer's Rule)                           -->
+        <!-- ========================================================================= -->
+        <div id="module-cramer" class="hidden space-y-8">
+            <!-- بطاقات المفاهيم النظرية -->
+            <section>
+                <div class="flex items-center justify-between mb-4">
+                    <h2 class="text-lg font-bold flex items-center gap-2">
+                        <i class="ph-duotone ph-columns text-amber-500 text-2xl"></i>
+                        المفاهيم النظرية: قاعدة كرامر لحل الأنظمة الخطية
+                    </h2>
+                    <span class="text-xs font-semibold text-amber-600 dark:text-amber-400 bg-amber-500/10 border border-amber-500/20 px-3 py-1 rounded-full">
+                        الوحدة الرابعة من المقرر
+                    </span>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div class="glass-card rounded-3xl p-5 flex flex-col justify-between">
+                        <div>
+                            <div class="flex items-center justify-between mb-2">
+                                <span class="w-9 h-9 rounded-xl bg-amber-500/15 text-amber-500 flex items-center justify-center"><i class="ph-bold ph-table text-lg"></i></span>
+                                <span class="math-ltr text-xs font-bold px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-amber-600 dark:text-amber-300">Δ = det(A) ≠ 0</span>
+                            </div>
+                            <h3 class="font-bold text-base mb-1">المحدد الرئيسي للنظام (Δ)</h3>
+                            <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                                يتكون من مصفوفة معاملات المجاهيل. إذا كان <span class="math-ltr font-bold text-amber-500">Δ ≠ 0</span> فإن للنظام حلاً وحيداً؛ أما إذا كان <span class="math-ltr">Δ = 0</span> فتفشل قاعدة كرامر (النظام إما غير متسق أو له عدد لا نهائي من الحلول).
+                            </p>
+                        </div>
+                        <button onclick="loadCramerExample(2)" class="mt-4 w-full py-2 px-3 rounded-xl bg-slate-100 dark:bg-slate-800/90 hover:bg-amber-500/20 text-xs font-bold text-amber-600 dark:text-amber-300 flex items-center justify-between transition-all">
+                            <span>مثال نظام بمتغيرين <span class="math-ltr">(x, y)</span></span>
+                            <i class="ph-bold ph-arrow-left"></i>
+                        </button>
+                    </div>
+
+                    <div class="glass-card rounded-3xl p-5 flex flex-col justify-between">
+                        <div>
+                            <div class="flex items-center justify-between mb-2">
+                                <span class="w-9 h-9 rounded-xl bg-cyan-500/15 text-cyan-500 flex items-center justify-center"><i class="ph-bold ph-swap text-lg"></i></span>
+                                <span class="math-ltr text-xs font-bold px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-cyan-600 dark:text-cyan-300">Δₓ , Δᵧ , Δ₂</span>
+                            </div>
+                            <h3 class="font-bold text-base mb-1">محددات المجاهيل الفرعية</h3>
+                            <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                                نحصل على <span class="math-ltr">Δₓ</span> باستبدال عمود معاملات <span class="math-ltr">x</span> بعمود الحدود المطلقة <span class="math-ltr">B</span>، وبالمثل نستبدل العمود الثاني للحصول على <span class="math-ltr">Δᵧ</span> والثالث للحصول على <span class="math-ltr">Δ₂</span>.
+                            </p>
+                        </div>
+                        <button onclick="loadCramerExample(3)" class="mt-4 w-full py-2 px-3 rounded-xl bg-slate-100 dark:bg-slate-800/90 hover:bg-cyan-500/20 text-xs font-bold text-cyan-600 dark:text-cyan-300 flex items-center justify-between transition-all">
+                            <span>مثال نظام بثلاث مجاهيل <span class="math-ltr">(x, y, z)</span></span>
+                            <i class="ph-bold ph-arrow-left"></i>
+                        </button>
+                    </div>
+
+                    <div class="glass-card rounded-3xl p-5 flex flex-col justify-between">
+                        <div>
+                            <div class="flex items-center justify-between mb-2">
+                                <span class="w-9 h-9 rounded-xl bg-purple-500/15 text-purple-500 flex items-center justify-center"><i class="ph-bold ph-divide text-lg"></i></span>
+                                <span class="math-ltr text-xs font-bold px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-purple-600 dark:text-purple-300">x = Δₓ/Δ</span>
+                            </div>
+                            <h3 class="font-bold text-base mb-1">صيغة استخراج قيم المجاهيل</h3>
+                            <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                                تُحسب قيمة كل مجهول بقسمة محدده الفرعي على المحدد الرئيسي:<br>
+                                <span class="math-ltr font-bold text-purple-500">x = Δₓ / Δ , y = Δᵧ / Δ , z = Δ₂ / Δ</span>
+                            </p>
+                        </div>
+                        <button onclick="loadCramerSingular()" class="mt-4 w-full py-2 px-3 rounded-xl bg-slate-100 dark:bg-slate-800/90 hover:bg-rose-500/20 text-xs font-bold text-rose-600 dark:text-rose-400 flex items-center justify-between transition-all">
+                            <span>تجربة حالة خاصة (<span class="math-ltr">Δ = 0</span>)</span>
+                            <i class="ph-bold ph-arrow-left"></i>
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- مساحة العمل: طريقة كرامر -->
+            <section class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                <!-- إدخال المعادلات الخطية للنظام (5 أعمدة) -->
+                <div class="lg:col-span-5 glass-panel rounded-3xl p-6 space-y-5">
+                    <div class="flex items-center justify-between border-b border-slate-200 dark:border-white/10 pb-4">
+                        <div>
+                            <h3 class="text-base sm:text-lg font-bold">إدخال نظام المعادلات</h3>
+                            <p class="text-xs text-slate-500 dark:text-slate-400">أدخل معاملات كل معادلة والحد الثابت</p>
+                        </div>
+                        <div class="flex bg-slate-100 dark:bg-slate-900 p-1 rounded-xl border border-slate-200 dark:border-white/5">
+                            <button onclick="setCramerSize(2)" id="cram-size-2" class="px-3 py-1 rounded-lg text-xs font-bold bg-amber-500 text-white transition-all">متغيرين (2×2)</button>
+                            <button onclick="setCramerSize(3)" id="cram-size-3" class="px-3 py-1 rounded-lg text-xs font-bold text-slate-500 transition-all">3 متغيرات (3×3)</button>
+                        </div>
+                    </div>
+
+                    <!-- حقول معادلات كرامر -->
+                    <div id="cramer-inputs-area" class="space-y-3">
+                        <!-- يتم توليد المعادلات برمجياً -->
+                    </div>
+
+                    <button onclick="solveCramer()" class="w-full py-3 rounded-2xl bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-400 hover:to-orange-500 text-white font-bold text-sm shadow-lg shadow-amber-500/20 flex items-center justify-center gap-2 transition-all">
+                        <i class="ph-bold ph-lightning text-lg"></i>
+                        <span>حل النظام بطريقة كرامر</span>
+                    </button>
+                </div>
+
+                <!-- نتائج ومحددات كرامر (7 أعمدة) -->
+                <div class="lg:col-span-7 glass-panel rounded-3xl p-6 space-y-5">
+                    <div class="flex items-center justify-between border-b border-slate-200 dark:border-white/10 pb-3">
+                        <h3 class="text-base sm:text-lg font-bold flex items-center gap-2">
+                            <i class="ph-duotone ph-check-square-offset text-amber-500 text-xl"></i>
+                            المحددات وخطوات الحل بطريقة كرامر
+                        </h3>
+                        <button onclick="copyText('cramer')" class="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-amber-500/20 text-xs font-bold flex items-center gap-1.5 transition-all">
+                            <i class="ph-bold ph-copy text-amber-500"></i> نسخ الحل
+                        </button>
+                    </div>
+
+                    <div id="cramer-output-area" class="space-y-4">
+                        <!-- يتم عرض المحددات والحل هنا -->
+                    </div>
+                </div>
+            </section>
+        </div>
+
+    </main>
+
+    <!-- تذييل الصفحة -->
+    <footer class="w-full border-t border-slate-200/80 dark:border-white/5 py-5 mt-12 text-center text-xs text-slate-500">
+        <p>بوابة الجبر والمصفوفات الجامعية • مصممة خصيصاً لطلاب الجامعات لدراسة المعادلات الخطية، التربيعية، المصفوفات، وطريقة كرامر</p>
+    </footer>
+
+    <!-- المنطق البرمجي الشامل -->
+    <script>
+        // مخزن النصوص للنسخ السريع لكل وحدة
+        const copyBuffers = {
+            linear: "",
+            quadratic: "",
+            matrix: "",
+            cramer: ""
+        };
+
+        // تنسيق الأرقام بدقة رياضية نظيفة
+        function fmt(n) {
+            if (Math.abs(n) < 1e-10) return "0";
+            if (Number.isInteger(n)) return n.toString();
+            return parseFloat(n.toFixed(4)).toString();
+        }
+
+        // إظهار إشعار Toast
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toast-msg').textContent = msg;
+            toast.classList.remove('opacity-0', 'translate-y-4');
+            toast.classList.add('opacity-100', 'translate-y-0');
+            setTimeout(() => {
+                toast.classList.remove('opacity-100', 'translate-y-0');
+                toast.classList.add('opacity-0', 'translate-y-4');
+            }, 2500);
+        }
+
+        // نسخ الحل إلى الحافظة
+        function copyText(moduleKey) {
+            const text = copyBuffers[moduleKey];
+            if (!text) return;
+            const ta = document.createElement("textarea");
+            ta.value = text;
+            document.body.appendChild(ta);
+            ta.select();
+            try {
+                document.execCommand("copy");
+                showToast("تم نسخ خطوات الحل الجامعي إلى الحافظة!");
+            } catch (e) {
+                showToast("تعذر النسخ، يرجى المحاولة يدوياً");
+            }
+            document.body.removeChild(ta);
+        }
+
+        // تبديل الوضع الليلي والنهاري
+        function toggleTheme() {
+            const html = document.documentElement;
+            const icon = document.getElementById('theme-icon');
+            if (html.classList.contains('dark')) {
+                html.classList.remove('dark');
+                icon.className = "ph-bold ph-moon text-lg";
+            } else {
+                html.classList.add('dark');
+                icon.className = "ph-bold ph-sun text-lg";
+            }
+            // إعادة رسم الرسوم البيانية لتتناسب ألوان الخلفية مع الثيم
+            drawLinearGraph();
+            drawQuadraticGraph();
+        }
+
+        // التبديل بين وحدات المقرر الأربعة
+        function switchModule(mod) {
+            const modules = ['linear', 'quadratic', 'matrix', 'cramer'];
+            const gradients = {
+                linear: 'from-cyan-500 to-blue-600',
+                quadratic: 'from-purple-500 to-indigo-600',
+                matrix: 'from-emerald-500 to-teal-600',
+                cramer: 'from-amber-500 to-orange-600'
+            };
+
+            modules.forEach(m => {
+                const sec = document.getElementById(`module-${m}`);
+                const tab = document.getElementById(`tab-${m}`);
+                if (m === mod) {
+                    sec.classList.remove('hidden');
+                    tab.className = `px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all bg-gradient-to-r ${gradients[m]} text-white shadow-md whitespace-nowrap`;
+                } else {
+                    sec.classList.add('hidden');
+                    tab.className = "px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white whitespace-nowrap";
+                }
+            });
+
+            if (mod === 'linear') setTimeout(drawLinearGraph, 30);
+            if (mod === 'quadratic') setTimeout(drawQuadraticGraph, 30);
+        }
+
+        // دالة مساعدة لإنشاء بطاقة خطوة حل
+        function stepItem(num, title, mathHtml, accent = "cyan") {
+            return `
+                <div class="animate-step bg-slate-100/80 dark:bg-slate-900/75 border border-slate-200 dark:border-white/5 rounded-2xl p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <div class="flex items-center gap-2.5">
+                        <span class="w-6 h-6 rounded-full bg-${accent}-500/20 text-${accent}-600 dark:text-${accent}-300 border border-${accent}-500/30 flex items-center justify-center text-xs font-bold shrink-0">${num}</span>
+                        <span class="text-xs sm:text-sm font-semibold">${title}</span>
+                    </div>
+                    <div class="math-ltr text-xs sm:text-sm font-bold text-${accent}-600 dark:text-${accent}-300 bg-white dark:bg-slate-950/80 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-white/5 self-end sm:self-auto">
+                        ${mathHtml}
+                    </div>
+                </div>
+            `;
+        }
+
+        // =========================================================================
+        // 1. منطق الوحدة الأولى: المعادلات الخطية (ax + b = c)
+        // =========================================================================
+        function loadLinearExample(a, b, c) {
+            document.getElementById('lin-a').value = a;
+            document.getElementById('lin-b').value = b;
+            document.getElementById('lin-c').value = c;
+            solveLinear();
+        }
+
+        function solveLinear() {
+            const a = parseFloat(document.getElementById('lin-a').value) || 0;
+            const b = parseFloat(document.getElementById('lin-b').value) || 0;
+            const c = parseFloat(document.getElementById('lin-c').value) || 0;
+
+            const signB = b >= 0 ? `+ ${fmt(b)}` : `- ${fmt(Math.abs(b))}`;
+            const eqStr = `${fmt(a)}x ${signB} = ${fmt(c)}`;
+            document.getElementById('lin-eq-display').textContent = eqStr;
+
+            // الدالة المرتبطة للرسم y = ax + (b - c)
+            const netB = b - c;
+            const signNetB = netB >= 0 ? `+ ${fmt(netB)}` : `- ${fmt(Math.abs(netB))}`;
+            document.getElementById('lin-graph-eq').textContent = `y = ${fmt(a)}x ${signNetB}`;
+
+            const statusEl = document.getElementById('lin-status');
+            const xOutEl = document.getElementById('lin-x-out');
+            const stepsEl = document.getElementById('lin-steps');
+
+            let steps = "";
+            let textLog = `حل المعادلة الخطية: ${eqStr}\n`;
+
+            if (a === 0) {
+                if (b === c) {
+                    statusEl.textContent = "عدد لا نهائي من الحلول (متطابقة)";
+                    xOutEl.textContent = "x ∈ ℝ";
+                    steps = stepItem(1, "تعويض a = 0", `${fmt(b)} = ${fmt(c)}`, "cyan") +
+                            stepItem(2, "الاستنتاج الرياضي", "الطرفان متساويان دائماً لكل x ∈ ℝ", "emerald");
+                    textLog += "عدد لا نهائي من الحلول x ∈ ℝ";
+                } else {
+                    statusEl.textContent = "مستحيلة الحل في ℝ (تناقض)";
+                    xOutEl.textContent = "∅";
+                    steps = stepItem(1, "تعويض a = 0", `${fmt(b)} ≠ ${fmt(c)}`, "rose") +
+                            stepItem(2, "الاستنتاج الرياضي", "مجموعة الحل خالية ∅", "rose");
+                    textLog += "مستحيلة الحل (مجموعة الحل ∅)";
+                }
+            } else {
+                const rhs = c - b;
+                const x = rhs / a;
+                statusEl.textContent = "الحل الوحيد للمعادلة";
+                xOutEl.textContent = `x = ${fmt(x)}`;
+
+                let s = 1;
+                steps += stepItem(s++, "نقل الثابت للطرف الأيمن بعكس الإشارة", `${fmt(a)}x = ${fmt(c)} ${b >= 0 ? '-' : '+'} ${fmt(Math.abs(b))} = ${fmt(rhs)}`, "cyan");
+                steps += stepItem(s++, `القسمة على معامل المتغير (${fmt(a)})`, `x = ${fmt(rhs)} / ${fmt(a)} = ${fmt(x)}`, "purple");
+                steps += stepItem(s++, "التحقق بالتعويض في المعادلة الأصلية", `${fmt(a)}(${fmt(x)}) ${signB} = ${fmt(a * x + b)} ✓`, "emerald");
+
+                textLog += `1) ${fmt(a)}x = ${fmt(rhs)}\n2) x = ${fmt(x)}`;
+            }
+
+            stepsEl.innerHTML = steps;
+            copyBuffers.linear = textLog;
+            drawLinearGraph();
+        }
+
+        function drawLinearGraph() {
+            const box = document.getElementById('lin-canvas-box');
+            const canvas = document.getElementById('linearCanvas');
+            if (!box || box.clientWidth === 0) return;
+
+            const dpr = window.devicePixelRatio || 1;
+            const w = box.clientWidth;
+            const h = box.clientHeight;
+            canvas.width = w * dpr;
+            canvas.height = h * dpr;
+            const ctx = canvas.getContext('2d');
+            ctx.scale(dpr, dpr);
+
+            const a = parseFloat(document.getElementById('lin-a').value) || 0;
+            const b = parseFloat(document.getElementById('lin-b').value) || 0;
+            const c = parseFloat(document.getElementById('lin-c').value) || 0;
+            const m = a;
+            const yInt = b - c;
+
+            // ضبط مقياس الرسم تلقائياً ليشمل نقاط التقاطع
+            const xRoot = m !== 0 ? -yInt / m : 0;
+            const maxCoord = Math.max(8, Math.ceil(Math.max(Math.abs(xRoot), Math.abs(yInt)) * 1.4));
+            const scale = Math.min(w, h) / (maxCoord * 2);
+            const cx = w / 2;
+            const cy = h / 2;
+
+            drawCoordinateGrid(ctx, w, h, cx, cy, scale);
+
+            // رسم المستقيم y = mx + yInt
+            const x1 = -maxCoord - 2;
+            const x2 = maxCoord + 2;
+            ctx.save();
+            ctx.strokeStyle = '#06b6d4';
+            ctx.lineWidth = 3;
+            ctx.shadowColor = '#06b6d4';
+            ctx.shadowBlur = 10;
+            ctx.beginPath();
+            ctx.moveTo(cx + x1 * scale, cy - (m * x1 + yInt) * scale);
+            ctx.lineTo(cx + x2 * scale, cy - (m * x2 + yInt) * scale);
+            ctx.stroke();
+            ctx.restore();
+
+            // نقطة المقطع الصادي (0, yInt)
+            drawDot(ctx, cx, cy - yInt * scale, '#c084fc', `(0, ${fmt(yInt)})`);
+
+            // نقطة الجذر (xRoot, 0)
+            if (m !== 0) {
+                drawDot(ctx, cx + xRoot * scale, cy, '#22d3ee', `(${fmt(xRoot)}, 0)`);
+            }
+        }
+
+        // =========================================================================
+        // 2. منطق الوحدة الثانية: معادلات الدرجة الثانية (ax² + bx + c = 0)
+        // =========================================================================
+        function loadQuadExample(a, b, c) {
+            document.getElementById('quad-a').value = a;
+            document.getElementById('quad-b').value = b;
+            document.getElementById('quad-c').value = c;
+            solveQuadratic();
+        }
+
+        function solveQuadratic() {
+            const a = parseFloat(document.getElementById('quad-a').value) || 0;
+            const b = parseFloat(document.getElementById('quad-b').value) || 0;
+            const c = parseFloat(document.getElementById('quad-c').value) || 0;
+
+            const signB = b >= 0 ? `+ ${fmt(b)}` : `- ${fmt(Math.abs(b))}`;
+            const signC = c >= 0 ? `+ ${fmt(c)}` : `- ${fmt(Math.abs(c))}`;
+            const eqStr = `${fmt(a)}x² ${signB}x ${signC} = 0`;
+            document.getElementById('quad-graph-eq').textContent = `f(x) = ${fmt(a)}x² ${signB}x ${signC}`;
+
+            const discEl = document.getElementById('quad-disc-val');
+            const vertEl = document.getElementById('quad-vertex-val');
+            const badgeEl = document.getElementById('quad-type-badge');
+            const rootsEl = document.getElementById('quad-roots-out');
+            const stepsEl = document.getElementById('quad-steps');
+
+            if (a === 0) {
+                discEl.textContent = "ليست تربيعية (a = 0)";
+                vertEl.textContent = "—";
+                badgeEl.textContent = "تنبيه: المعامل a = 0 يجعلها معادلة خطية";
+                rootsEl.innerHTML = b !== 0 ? `<span>x = ${fmt(-c / b)}</span>` : `<span>غير محددة</span>`;
+                stepsEl.innerHTML = stepItem(1, "شرط المعادلة التربيعية", "يجب أن يكون معامل x² لا يساوي الصفر (a ≠ 0)", "amber");
+                drawQuadraticGraph();
+                return;
+            }
+
+            const delta = b * b - 4 * a * c;
+            const vx = -b / (2 * a);
+            const vy = a * vx * vx + b * vx + c;
+
+            discEl.textContent = `Δ = ${fmt(delta)}`;
+            vertEl.textContent = `(${fmt(vx)}, ${fmt(vy)})`;
+
+            let steps = "";
+            let textLog = `حل المعادلة التربيعية: ${eqStr}\nالمميز Δ = b² - 4ac = (${fmt(b)})² - 4(${fmt(a)})(${fmt(c)}) = ${fmt(delta)}\n`;
+
+            steps += stepItem(1, "حساب المميز (Δ = b² - 4ac)", `Δ = (${fmt(b)})² - 4(${fmt(a)})(${fmt(c)}) = ${fmt(delta)}`, "purple");
+
+            if (delta > 0) {
+                const sqrtD = Math.sqrt(delta);
+                const x1 = (-b + sqrtD) / (2 * a);
+                const x2 = (-b - sqrtD) / (2 * a);
+                badgeEl.textContent = "جذران حقيقيان مختلفان (Δ > 0)";
+                badgeEl.className = "text-xs font-bold text-emerald-600 dark:text-emerald-400 block mb-2";
+                rootsEl.innerHTML = `<span class="text-emerald-500">x₁ = ${fmt(x1)}</span> <span class="text-cyan-500">x₂ = ${fmt(x2)}</span>`;
+
+                steps += stepItem(2, "التعويض في القانون العام x = (-b ± √Δ) / 2a", `x = (${fmt(-b)} ± √${fmt(delta)}) / ${fmt(2 * a)}`, "cyan");
+                steps += stepItem(3, "استخراج الجذرين الحقيقيين", `x₁ = ${fmt(x1)}  ,  x₂ = ${fmt(x2)}`, "emerald");
+                textLog += `الجذران الحقيقيان: x₁ = ${fmt(x1)} , x₂ = ${fmt(x2)}`;
+            } else if (delta === 0) {
+                const x0 = -b / (2 * a);
+                badgeEl.textContent = "جذر حقيقي واحد مكرر (Δ = 0)";
+                badgeEl.className = "text-xs font-bold text-amber-600 dark:text-amber-400 block mb-2";
+                rootsEl.innerHTML = `<span class="text-amber-500">x₁ = x₂ = ${fmt(x0)}</span>`;
+
+                steps += stepItem(2, "التعويض في القانون العام عندما Δ = 0", `x = -b / 2a = ${fmt(-b)} / ${fmt(2 * a)} = ${fmt(x0)}`, "amber");
+                textLog += `الجذر المكرر: x = ${fmt(x0)}`;
+            } else {
+                const realPart = -b / (2 * a);
+                const imagPart = Math.abs(Math.sqrt(Math.abs(delta)) / (2 * a));
+                badgeEl.textContent = "جذران مركبان مترافقان في ℂ (Δ < 0)";
+                badgeEl.className = "text-xs font-bold text-rose-600 dark:text-rose-400 block mb-2";
+
+                const rStr = Math.abs(realPart) < 1e-10 ? "" : `${fmt(realPart)} `;
+                const iStr = `${fmt(imagPart)}i`;
+                rootsEl.innerHTML = `<span class="text-rose-400">x₁ = ${rStr}+ ${iStr}</span> <span class="text-purple-400">x₂ = ${rStr}- ${iStr}</span>`;
+
+                steps += stepItem(2, "تحويل الجذر السالب باستخدام الوحدة التخيلية i = √-1", `√(${fmt(delta)}) = ${fmt(Math.sqrt(Math.abs(delta)))}i`, "rose");
+                steps += stepItem(3, "كتابة الجذرين المركبين بالصيغة القياسية a ± bi", `x = (${fmt(-b)} ± ${fmt(Math.sqrt(Math.abs(delta)))}i) / ${fmt(2 * a)}`, "purple");
+                textLog += `الجذران المركبان: x₁ = ${rStr}+ ${iStr} , x₂ = ${rStr}- ${iStr}`;
+            }
+
+            stepsEl.innerHTML = steps;
+            copyBuffers.quadratic = textLog;
+            drawQuadraticGraph();
+        }
+
+        function drawQuadraticGraph() {
+            const box = document.getElementById('quad-canvas-box');
+            const canvas = document.getElementById('quadraticCanvas');
+            if (!box || box.clientWidth === 0) return;
+
+            const dpr = window.devicePixelRatio || 1;
+            const w = box.clientWidth;
+            const h = box.clientHeight;
+            canvas.width = w * dpr;
+            canvas.height = h * dpr;
+            const ctx = canvas.getContext('2d');
+            ctx.scale(dpr, dpr);
+
+            const a = parseFloat(document.getElementById('quad-a').value) || 0;
+            const b = parseFloat(document.getElementById('quad-b').value) || 0;
+            const c = parseFloat(document.getElementById('quad-c').value) || 0;
+
+            const vx = a !== 0 ? -b / (2 * a) : 0;
+            const vy = a !== 0 ? (a * vx * vx + b * vx + c) : 0;
+            const maxCoord = Math.max(8, Math.ceil(Math.max(Math.abs(vx), Math.abs(vy), Math.abs(c)) * 1.4));
+            const scale = Math.min(w, h) / (maxCoord * 2);
+            const cx = w / 2;
+            const cy = h / 2;
+
+            drawCoordinateGrid(ctx, w, h, cx, cy, scale);
+
+            // رسم منحنى القطع المكافئ
+            ctx.save();
+            ctx.strokeStyle = '#a855f7';
+            ctx.lineWidth = 3;
+            ctx.shadowColor = '#a855f7';
+            ctx.shadowBlur = 10;
+            ctx.beginPath();
+
+            let first = true;
+            for (let px = 0; px <= w; px += 2) {
+                const xVal = (px - cx) / scale;
+                const yVal = a * xVal * xVal + b * xVal + c;
+                const py = cy - yVal * scale;
+                if (py >= -200 && py <= h + 200) {
+                    if (first) { ctx.moveTo(px, py); first = false; }
+                    else { ctx.lineTo(px, py); }
+                } else {
+                    first = true;
+                }
+            }
+            ctx.stroke();
+            ctx.restore();
+
+            if (a !== 0) {
+                // رسم نقطة الرأس
+                drawDot(ctx, cx + vx * scale, cy - vy * scale, '#fbbf24', `V(${fmt(vx)}, ${fmt(vy)})`);
+
+                // رسم الجذور الحقيقية إن وجدت
+                const delta = b * b - 4 * a * c;
+                if (delta >= 0) {
+                    const x1 = (-b + Math.sqrt(delta)) / (2 * a);
+                    const x2 = (-b - Math.sqrt(delta)) / (2 * a);
+                    drawDot(ctx, cx + x1 * scale, cy, '#34d399', `(${fmt(x1)}, 0)`);
+                    if (delta > 0) {
+                        drawDot(ctx, cx + x2 * scale, cy, '#34d399', `(${fmt(x2)}, 0)`);
+                    }
+                }
+            }
+        }
+
+        // دوال مساعدة مشتركة للرسم على الـ Canvas
+        function drawCoordinateGrid(ctx, w, h, cx, cy, scale) {
+            ctx.clearRect(0, 0, w, h);
+            ctx.lineWidth = 1;
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.06)';
+            ctx.font = '10px "JetBrains Mono", monospace';
+            ctx.fillStyle = 'rgba(148, 163, 184, 0.7)';
+
+            const unitsX = Math.ceil(cx / scale);
+            const unitsY = Math.ceil(cy / scale);
+            const step = unitsX > 15 ? 5 : (unitsX > 8 ? 2 : 1);
+
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'top';
+            for (let i = -unitsX; i <= unitsX; i++) {
+                const x = cx + i * scale;
+                ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
+                if (i !== 0 && i % step === 0) ctx.fillText(i.toString(), x, cy + 5);
+            }
+
+            ctx.textAlign = 'right';
+            ctx.textBaseline = 'middle';
+            for (let j = -unitsY; j <= unitsY; j++) {
+                const y = cy - j * scale;
+                ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+                if (j !== 0 && j % step === 0) ctx.fillText(j.toString(), cx - 6, y);
+            }
+
+            ctx.lineWidth = 1.8;
+            ctx.strokeStyle = 'rgba(148, 163, 184, 0.45)';
+            ctx.beginPath(); ctx.moveTo(0, cy); ctx.lineTo(w, cy); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(cx, 0); ctx.lineTo(cx, h); ctx.stroke();
+        }
+
+        function drawDot(ctx, x, y, color, label) {
+            if (x < -10 || x > ctx.canvas.width + 10 || y < -10 || y > ctx.canvas.height + 10) return;
+            ctx.save();
+            ctx.fillStyle = color;
+            ctx.shadowColor = color;
+            ctx.shadowBlur = 8;
+            ctx.beginPath();
+            ctx.arc(x, y, 5.5, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = '#090d16';
+            ctx.beginPath();
+            ctx.arc(x, y, 2, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+
+            ctx.font = 'bold 11px "JetBrains Mono", monospace';
+            ctx.fillStyle = '#f8fafc';
+            ctx.textAlign = 'left';
+            ctx.fillText(label, x + 8, y - 8);
+        }
+
+        // =========================================================================
+        // 3. منطق الوحدة الثالثة: المعادلات المصفوفية (Matrix Equations)
+        // =========================================================================
+        let matrixSize = 2;
+
+        function setMatrixSize(n) {
+            matrixSize = n;
+            document.getElementById('mat-size-2').className = n === 2 ? "px-3 py-1 rounded-lg text-xs font-bold bg-emerald-500 text-white transition-all math-ltr" : "px-3 py-1 rounded-lg text-xs font-bold text-slate-500 transition-all math-ltr";
+            document.getElementById('mat-size-3').className = n === 3 ? "px-3 py-1 rounded-lg text-xs font-bold bg-emerald-500 text-white transition-all math-ltr" : "px-3 py-1 rounded-lg text-xs font-bold text-slate-500 transition-all math-ltr";
+            renderMatrixInputs();
+            calculateMatrix();
+        }
+
+        function loadMatrixExample(n, op) {
+            document.getElementById('matrix-op').value = op;
+            setMatrixSize(n);
+            if (n === 2 && op === 'solve') {
+                // 2x + 3y = 8 , 5x + 4y = 13 => x=1, y=2
+                const valsA = [[2, 3], [5, 4]];
+                const valsB = [8, 13];
+                fillMatrixGrid('A', valsA);
+                fillVectorGrid('B', valsB);
+            } else if (n === 3 && op === 'solve') {
+                // x + y + z = 6, 2x - y + z = 3, x + 2y - z = 2 => x=1, y=2, z=3
+                const valsA = [[1, 1, 1], [2, -1, 1], [1, 2, -1]];
+                const valsB = [6, 3, 2];
+                fillMatrixGrid('A', valsA);
+                fillVectorGrid('B', valsB);
+            } else if (n === 2 && op === 'mul') {
+                fillMatrixGrid('A', [[2, 3], [1, 4]]);
+                fillMatrixGrid('B', [[5, 1], [2, 3]]);
+            }
+            calculateMatrix();
+        }
+
+        function fillMatrixGrid(prefix, arr) {
+            for (let i = 0; i < arr.length; i++) {
+                for (let j = 0; j < arr[i].length; j++) {
+                    const el = document.getElementById(`mat-${prefix}-${i}-${j}`);
+                    if (el) el.value = arr[i][j];
+                }
+            }
+        }
+
+        function fillVectorGrid(prefix, arr) {
+            for (let i = 0; i < arr.length; i++) {
+                const el = document.getElementById(`vec-${prefix}-${i}`);
+                if (el) el.value = arr[i];
+            }
+        }
+
+        function renderMatrixInputs() {
+            const op = document.getElementById('matrix-op').value;
+            const area = document.getElementById('matrix-inputs-area');
+            const n = matrixSize;
+
+            const defA = n === 2 ? [[2, 3], [5, 4]] : [[1, 1, 1], [2, -1, 1], [1, 2, -1]];
+            const defBMat = n === 2 ? [[1, 2], [3, 4]] : [[2, 0, 1], [1, 3, 0], [0, 1, 2]];
+            const defBVec = n === 2 ? [8, 13] : [6, 3, 2];
+
+            let html = `
+                <div class="flex flex-col items-center">
+                    <span class="text-xs font-bold text-emerald-500 mb-2 math-ltr">Matrix A (${n}×${n})</span>
+                    <div class="matrix-bracket text-slate-700 dark:text-slate-200">
+                        <div class="grid grid-cols-${n} gap-2">
+                            ${Array.from({length: n}, (_, i) => Array.from({length: n}, (_, j) => `
+                                <input type="number" id="mat-A-${i}-${j}" value="${defA[i][j]}" step="any"
+                                    class="math-ltr w-12 sm:w-14 h-10 bg-slate-100 dark:bg-slate-900 border border-slate-300 dark:border-white/10 rounded-xl text-center font-bold text-sm focus:outline-none focus:border-emerald-500">
+                            `).join('')).join('')}
+                        </div>
+                    </div>
+                </div>
+            `;
+
+            if (op === 'solve') {
+                html += `
+                    <div class="text-lg font-extrabold text-slate-400 math-ltr">· X =</div>
+                    <div class="flex flex-col items-center">
+                        <span class="text-xs font-bold text-cyan-500 mb-2 math-ltr">Vector B (${n}×1)</span>
+                        <div class="matrix-bracket text-slate-700 dark:text-slate-200">
+                            <div class="grid grid-cols-1 gap-2">
+                                ${Array.from({length: n}, (_, i) => `
+                                    <input type="number" id="vec-B-${i}" value="${defBVec[i]}" step="any"
+                                        class="math-ltr w-14 h-10 bg-slate-100 dark:bg-slate-900 border border-slate-300 dark:border-white/10 rounded-xl text-center font-bold text-sm focus:outline-none focus:border-cyan-500">
+                                `).join('')}
+                            </div>
+                        </div>
+                    </div>
+                `;
+            } else if (op === 'mul' || op === 'add') {
+                const sym = op === 'mul' ? '×' : '+';
+                html += `
+                    <div class="text-xl font-extrabold text-purple-500 math-ltr">${sym}</div>
+                    <div class="flex flex-col items-center">
+                        <span class="text-xs font-bold text-purple-500 mb-2 math-ltr">Matrix B (${n}×${n})</span>
+                        <div class="matrix-bracket text-slate-700 dark:text-slate-200">
+                            <div class="grid grid-cols-${n} gap-2">
+                                ${Array.from({length: n}, (_, i) => Array.from({length: n}, (_, j) => `
+                                    <input type="number" id="mat-B-${i}-${j}" value="${defBMat[i][j]}" step="any"
+                                        class="math-ltr w-12 sm:w-14 h-10 bg-slate-100 dark:bg-slate-900 border border-slate-300 dark:border-white/10 rounded-xl text-center font-bold text-sm focus:outline-none focus:border-purple-500">
+                                `).join('')).join('')}
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }
+
+            area.innerHTML = html;
+        }
+
+        function readMatrix(prefix, n) {
+            const M = [];
+            for (let i = 0; i < n; i++) {
+                const row = [];
+                for (let j = 0; j < n; j++) {
+                    row.push(parseFloat(document.getElementById(`mat-${prefix}-${i}-${j}`)?.value) || 0);
+                }
+                M.push(row);
+            }
+            return M;
+        }
+
+        function readVector(prefix, n) {
+            const V = [];
+            for (let i = 0; i < n; i++) {
+                V.push(parseFloat(document.getElementById(`vec-${prefix}-${i}`)?.value) || 0);
+            }
+            return V;
+        }
+
+        // حساب المحدد للمصفوفة 2x2 أو 3x3
+        function determinant(M) {
+            if (M.length === 2) {
+                return M[0][0] * M[1][1] - M[0][1] * M[1][0];
+            }
+            return (
+                M[0][0] * (M[1][1] * M[2][2] - M[1][2] * M[2][1]) -
+                M[0][1] * (M[1][0] * M[2][2] - M[1][2] * M[2][0]) +
+                M[0][2] * (M[1][0] * M[2][1] - M[1][1] * M[2][0])
+            );
+        }
+
+        // حساب المصفوفة المرافقة Adjugate
+        function adjugate(M) {
+            const n = M.length;
+            if (n === 2) {
+                return [
+                    [M[1][1], -M[0][1]],
+                    [-M[1][0], M[0][0]]
+                ];
+            }
+            const adj = [[0, 0, 0], [0, 0, 0], [0, 0, 0]];
+            for (let i = 0; i < 3; i++) {
+                for (let j = 0; j < 3; j++) {
+                    const minor = [];
+                    for (let r = 0; r < 3; r++) {
+                        if (r === i) continue;
+                        const row = [];
+                        for (let c = 0; c < 3; c++) {
+                            if (c === j) continue;
+                            row.push(M[r][c]);
+                        }
+                        minor.push(row);
+                    }
+                    const sign = ((i + j) % 2 === 0) ? 1 : -1;
+                    // منقول العوامل المرافقة adj[j][i]
+                    adj[j][i] = sign * determinant(minor);
+                }
+            }
+            return adj;
+        }
+
+        // تنسيق مصفوفة HTML للعرض الجامعي
+        function renderMatrixHTML(M, colorClass = "text-emerald-500") {
+            const cols = Array.isArray(M[0]) ? M[0].length : 1;
+            const rows = M.length;
+            let cells = "";
+            for (let i = 0; i < rows; i++) {
+                for (let j = 0; j < cols; j++) {
+                    const val = Array.isArray(M[0]) ? M[i][j] : M[i];
+                    cells += `<span class="px-2.5 py-1 text-center font-bold text-xs sm:text-sm ${colorClass}">${fmt(val)}</span>`;
+                }
+            }
+            return `
+                <div class="matrix-bracket text-slate-600 dark:text-slate-300 my-1">
+                    <div class="grid grid-cols-${cols} gap-1">${cells}</div>
+                </div>
+            `;
+        }
+
+        function calculateMatrix() {
+            const op = document.getElementById('matrix-op').value;
+            const n = matrixSize;
+            const A = readMatrix('A', n);
+            const out = document.getElementById('matrix-output-area');
+
+            if (op === 'add' || op === 'mul') {
+                const B = readMatrix('B', n);
+                const res = Array.from({length: n}, () => Array(n).fill(0));
+                if (op === 'add') {
+                    for (let i = 0; i < n; i++)
+                        for (let j = 0; j < n; j++)
+                            res[i][j] = A[i][j] + B[i][j];
+                } else {
+                    for (let i = 0; i < n; i++)
+                        for (let j = 0; j < n; j++)
+                            for (let k = 0; k < n; k++)
+                                res[i][j] += A[i][k] * B[k][j];
+                }
+                const title = op === 'add' ? 'ناتج جمع المصفوفتين (A + B)' : 'ناتج ضرب المصفوفتين (A × B)';
+                out.innerHTML = `
+                    <div class="p-4 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 flex flex-col items-center">
+                        <span class="text-xs font-bold text-emerald-500 mb-2">${title}</span>
+                        ${renderMatrixHTML(res, "text-emerald-500")}
+                    </div>
+                `;
+                copyBuffers.matrix = `${title}:\n` + res.map(r => r.map(fmt).join('\t')).join('\n');
+                return;
+            }
+
+            // حساب المحدد والمعكوس وحل AX = B
+            const detA = determinant(A);
+            let html = stepItem(1, "حساب محدد مصفوفة المعاملات |A|", `|A| = ${fmt(detA)}`, "emerald");
+
+            if (Math.abs(detA) < 1e-10) {
+                html += `
+                    <div class="p-4 rounded-2xl bg-rose-500/15 border border-rose-500/30 text-sm text-rose-500 font-bold">
+                        بما أن المحدد |A| = 0، فإن المصفوفة A منفردة (Singular Matrix) وليس لها نظير ضربي A⁻¹، وبالتالي لا يمكن حل النظام بطريقة المعكوس.
+                    </div>
+                `;
+                out.innerHTML = html;
+                copyBuffers.matrix = "المحدد |A| = 0، المصفوفة منفردة وليس لها معكوس.";
+                return;
+            }
+
+            const adjA = adjugate(A);
+            const invA = adjA.map(row => row.map(val => val / detA));
+
+            html += `
+                <div class="animate-step bg-slate-100/80 dark:bg-slate-900/75 border border-slate-200 dark:border-white/5 rounded-2xl p-4 flex flex-wrap items-center justify-around gap-4">
+                    <div class="flex flex-col items-center">
+                        <span class="text-xs font-bold text-cyan-500 mb-1">2) المصفوفة المرافقة adj(A)</span>
+                        ${renderMatrixHTML(adjA, "text-cyan-500")}
+                    </div>
+                    <div class="flex flex-col items-center">
+                        <span class="text-xs font-bold text-purple-500 mb-1">3) النظير الضربي A⁻¹ = (1/${fmt(detA)})·adj(A)</span>
+                        ${renderMatrixHTML(invA, "text-purple-500")}
+                    </div>
+                </div>
+            `;
+
+            if (op === 'solve') {
+                const B = readVector('B', n);
+                const X = Array(n).fill(0);
+                for (let i = 0; i < n; i++) {
+                    for (let j = 0; j < n; j++) {
+                        X[i] += invA[i][j] * B[j];
+                    }
+                }
+                const vars = n === 2 ? ['x', 'y'] : ['x', 'y', 'z'];
+                html += `
+                    <div class="animate-step p-5 rounded-2xl bg-gradient-to-br from-emerald-500/15 via-cyan-500/10 to-transparent border border-emerald-500/30 flex flex-wrap items-center justify-between gap-4">
+                        <div>
+                            <span class="text-xs font-bold text-emerald-500 block mb-1">4) متجه الحل النهائي (X = A⁻¹B)</span>
+                            <div class="math-ltr text-base sm:text-lg font-extrabold space-x-4">
+                                ${X.map((val, idx) => `<span>${vars[idx]} = ${fmt(val)}</span>`).join('')}
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <span class="math-ltr font-bold text-sm">X =</span>
+                            ${renderMatrixHTML(X, "text-emerald-500")}
+                        </div>
+                    </div>
+                `;
+                copyBuffers.matrix = `حل المعادلة المصفوفية AX = B:\n|A| = ${fmt(detA)}\nالحل: ` + X.map((v, i) => `${vars[i]} = ${fmt(v)}`).join(', ');
+            } else {
+                copyBuffers.matrix = `|A| = ${fmt(detA)}\nالمعكوس A⁻¹:\n` + invA.map(r => r.map(fmt).join('\t')).join('\n');
+            }
+
+            out.innerHTML = html;
+        }
+
+        // =========================================================================
+        // 4. منطق الوحدة الرابعة: طريقة كرامر (Cramer's Rule)
+        // =========================================================================
+        let cramerSize = 2;
+
+        function setCramerSize(n) {
+            cramerSize = n;
+            document.getElementById('cram-size-2').className = n === 2 ? "px-3 py-1 rounded-lg text-xs font-bold bg-amber-500 text-white transition-all" : "px-3 py-1 rounded-lg text-xs font-bold text-slate-500 transition-all";
+            document.getElementById('cram-size-3').className = n === 3 ? "px-3 py-1 rounded-lg text-xs font-bold bg-amber-500 text-white transition-all" : "px-3 py-1 rounded-lg text-xs font-bold text-slate-500 transition-all";
+            renderCramerInputs();
+            solveCramer();
+        }
+
+        function loadCramerExample(n) {
+            setCramerSize(n);
+            if (n === 2) {
+                // 3x + 2y = 12, 5x - y = 7 => x = 2, y = 3
+                const data = [[3, 2, 12], [5, -1, 7]];
+                data.forEach((row, i) => {
+                    document.getElementById(`cr-${i}-0`).value = row[0];
+                    document.getElementById(`cr-${i}-1`).value = row[1];
+                    document.getElementById(`cr-b-${i}`).value = row[2];
+                });
+            } else {
+                // 2x + y - z = 8, -3x - y + 2z = -11, -2x + y + 2z = -3 => x=2, y=3, z=-1
+                const data = [[2, 1, -1, 8], [-3, -1, 2, -11], [-2, 1, 2, -3]];
+                data.forEach((row, i) => {
+                    document.getElementById(`cr-${i}-0`).value = row[0];
+                    document.getElementById(`cr-${i}-1`).value = row[1];
+                    document.getElementById(`cr-${i}-2`).value = row[2];
+                    document.getElementById(`cr-b-${i}`).value = row[3];
+                });
+            }
+            solveCramer();
+        }
+
+        function loadCramerSingular() {
+            setCramerSize(2);
+            // 2x + 4y = 10, 1x + 2y = 5 => Δ = 0
+            document.getElementById('cr-0-0').value = 2;
+            document.getElementById('cr-0-1').value = 4;
+            document.getElementById('cr-b-0').value = 10;
+            document.getElementById('cr-1-0').value = 1;
+            document.getElementById('cr-1-1').value = 2;
+            document.getElementById('cr-b-1').value = 5;
+            solveCramer();
+        }
+
+        function renderCramerInputs() {
+            const n = cramerSize;
+            const area = document.getElementById('cramer-inputs-area');
+            const vars = n === 2 ? ['x', 'y'] : ['x', 'y', 'z'];
+            const defaults = n === 2
+                ? [[3, 2, 12], [5, -1, 7]]
+                : [[2, 1, -1, 8], [-3, -1, 2, -11], [-2, 1, 2, -3]];
+
+            let html = "";
+            for (let i = 0; i < n; i++) {
+                html += `
+                    <div class="bg-slate-100 dark:bg-slate-900/80 p-3 rounded-2xl border border-slate-200 dark:border-white/5 flex flex-wrap items-center justify-center gap-2 math-ltr">
+                        ${vars.map((v, j) => `
+                            <div class="flex items-center gap-1">
+                                ${j > 0 ? '<span class="text-slate-400 font-bold">+</span>' : ''}
+                                <input type="number" id="cr-${i}-${j}" value="${defaults[i][j]}" step="any" oninput="solveCramer()"
+                                    class="w-12 sm:w-14 h-9 bg-white dark:bg-slate-950 border border-slate-300 dark:border-white/10 rounded-xl text-center font-bold text-sm focus:outline-none focus:border-amber-500">
+                                <span class="font-bold text-amber-500 text-sm">${v}</span>
+                            </div>
+                        `).join('')}
+                        <span class="font-bold text-slate-400">=</span>
+                        <input type="number" id="cr-b-${i}" value="${defaults[i][n]}" step="any" oninput="solveCramer()"
+                            class="w-14 h-9 bg-white dark:bg-slate-950 border border-cyan-500/40 rounded-xl text-center font-bold text-sm text-cyan-500 focus:outline-none">
+                    </div>
+                `;
+            }
+            area.innerHTML = html;
+        }
+
+        // استبدال العمود col بالمتجه B لحساب محددات كرامر الفرعية
+        function replaceColumn(A, B, col) {
+            return A.map((row, i) => row.map((val, j) => (j === col ? B[i] : val)));
+        }
+
+        function renderDetHTML(M, label, val, accent = "amber") {
+            const n = M.length;
+            let cells = "";
+            for (let i = 0; i < n; i++) {
+                for (let j = 0; j < n; j++) {
+                    cells += `<span class="px-2 py-0.5 text-center text-xs font-bold">${fmt(M[i][j])}</span>`;
+                }
+            }
+            return `
+                <div class="bg-slate-100/80 dark:bg-slate-900/75 border border-slate-200 dark:border-white/5 rounded-2xl p-3 flex flex-col items-center">
+                    <span class="math-ltr text-xs font-bold text-${accent}-500 mb-1">${label} = ${fmt(val)}</span>
+                    <div class="det-bracket text-slate-600 dark:text-slate-300">
+                        <div class="grid grid-cols-${n} gap-0.5">${cells}</div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function solveCramer() {
+            const n = cramerSize;
+            const A = [];
+            const B = [];
+            for (let i = 0; i < n; i++) {
+                const row = [];
+                for (let j = 0; j < n; j++) {
+                    row.push(parseFloat(document.getElementById(`cr-${i}-${j}`)?.value) || 0);
+                }
+                A.push(row);
+                B.push(parseFloat(document.getElementById(`cr-b-${i}`)?.value) || 0);
+            }
+
+            const D = determinant(A);
+            const vars = n === 2 ? ['x', 'y'] : ['x', 'y', 'z'];
+            const subLabels = n === 2 ? ['Δₓ', 'Δᵧ'] : ['Δₓ', 'Δᵧ', 'Δ₂'];
+            const colors = ['cyan', 'purple', 'emerald'];
+
+            const subMatrices = vars.map((_, idx) => replaceColumn(A, B, idx));
+            const subDets = subMatrices.map(M => determinant(M));
+
+            let html = `
+                <div class="grid grid-cols-2 sm:grid-cols-${n + 1} gap-3">
+                    ${renderDetHTML(A, "Δ (الرئيسي)", D, "amber")}
+                    ${subMatrices.map((M, idx) => renderDetHTML(M, subLabels[idx], subDets[idx], colors[idx])).join('')}
+                </div>
+            `;
+
+            const out = document.getElementById('cramer-output-area');
+
+            if (Math.abs(D) < 1e-10) {
+                const allZero = subDets.every(d => Math.abs(d) < 1e-10);
+                html += `
+                    <div class="p-4 rounded-2xl bg-rose-500/15 border border-rose-500/30 space-y-1">
+                        <span class="text-sm font-bold text-rose-500 block">المحدد الرئيسي Δ = 0 (لا يوجد حل وحيد بطريقة كرامر)</span>
+                        <p class="text-xs text-slate-600 dark:text-slate-300">
+                            ${allZero
+                                ? "جميع المحددات الفرعية تساوي صفراً أيضاً؛ النظام مترابط وله عدد لا نهائي من الحلول."
+                                : "يوجد محدد فرعي لا يساوي الصفر؛ النظام غير متسق (مستحيل الحل)."}
+                        </p>
+                    </div>
+                `;
+                out.innerHTML = html;
+                copyBuffers.cramer = "طريقة كرامر: المحدد الرئيسي Δ = 0، لا يوجد حل وحيد.";
+                return;
+            }
+
+            const solutions = subDets.map(d => d / D);
+
+            html += `
+                <div class="animate-step space-y-2">
+                    ${vars.map((v, idx) => stepItem(
+                        idx + 1,
+                        `حساب قيمة المتغير ${v} = ${subLabels[idx]} / Δ`,
+                        `${v} = ${fmt(subDets[idx])} / ${fmt(D)} = ${fmt(solutions[idx])}`,
+                        colors[idx]
+                    )).join('')}
+                </div>
+
+                <div class="animate-step p-4 rounded-2xl bg-gradient-to-br from-amber-500/15 via-emerald-500/10 to-transparent border border-amber-500/30 flex flex-wrap items-center justify-between gap-4">
+                    <span class="text-xs font-bold text-amber-600 dark:text-amber-400">مجموعة الحل النهائية للنظام:</span>
+                    <div class="math-ltr text-lg sm:text-xl font-extrabold flex flex-wrap gap-4">
+                        ${vars.map((v, idx) => `<span class="text-${colors[idx]}-500">${v} = ${fmt(solutions[idx])}</span>`).join('')}
+                    </div>
+                </div>
+            `;
+
+            out.innerHTML = html;
+            copyBuffers.cramer = `حل النظام بطريقة كرامر:\nΔ = ${fmt(D)}\n` +
+                vars.map((v, idx) => `${subLabels[idx]} = ${fmt(subDets[idx])} => ${v} = ${fmt(solutions[idx])}`).join('\n');
+        }
+
+        // استجابة الـ Canvas لتغيير حجم الشاشة
+        window.addEventListener('resize', () => {
+            if (!document.getElementById('module-linear').classList.contains('hidden')) drawLinearGraph();
+            if (!document.getElementById('module-quadratic').classList.contains('hidden')) drawQuadraticGraph();
+        });
+
+        // تشغيل وتهيئة كافة الوحدات عند تحميل الصفحة
+        window.onload = function() {
+            solveLinear();
+            solveQuadratic();
+            renderMatrixInputs();
+            calculateMatrix();
+            renderCramerInputs();
+            solveCramer();
+        };
+    </script>
+</body>
+</html>
